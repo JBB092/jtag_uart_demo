@@ -55,9 +55,15 @@ make sim TESTS=display    # a single folder
 
 On Windows: `.\run.ps1 sim` or `.\run.ps1 sim display`.
 
-| Folder        | What it checks                                            |
-|---------------|-----------------------------------------------------------|
-| `tb/display/` | Display decoders from the vJTAG demo (bin2bcd, bcd2seven) |
+| Folder               | What it checks                                             |
+|----------------------|------------------------------------------------------------|
+| `tb/display/`        | Display decoders from the vJTAG demo (bin2bcd, bcd2seven)  |
+| `tb/jtag_uart_stub/` | Simulation model of the JTAG UART IP (DATA and CONTROL)    |
 
 The decoders in `rtl/bin2bcd/` and `rtl/bcd2seven/` are copied unchanged
 from the vJTAG demo.
+
+In simulation, the JTAG UART IP is replaced by
+`rtl/jtag_uart/jtag_uart_sim_stub.sv`, an Avalon-MM slave with the same
+registers. `tb/common/jtag_uart_host.py` drives its host side and plays the
+role of `juart-terminal`.
