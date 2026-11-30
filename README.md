@@ -85,3 +85,27 @@ Each command is one text line and gets exactly one response line.
   No `0x` prefix.
 - A line ends with `\r` or `\n`. Empty lines are ignored, so `\r\n`
   gives a single response.
+
+## Register map
+
+Same as the vJTAG demo (`rtl/register_bank/register_bank.sv`).
+
+| Address      | Register     | Access       | Description              |
+|--------------|--------------|--------------|--------------------------|
+| `0x00000000` | `counter`    | Read         | 16-bit counter           |
+| `0x00000004` | `scratchpad` | Read / write | Test register            |
+| `0x00000008` | `SW`         | Read         | Switches `SW[9:0]`       |
+| Other        | -            | Read         | Returns `0xDEAD`         |
+
+Writes to any address update the last written value, which `KEY[1]`
+loads into the counter. Writes to addresses other than `0x4` change no
+register and still respond `OK`.
+
+| Board input/output  | Function                                                |
+|---------------------|---------------------------------------------------------|
+| `KEY[0]`            | Reset                                                   |
+| `KEY[1]`            | Configure: load the last written value into the counter |
+| `KEY[2]` / `KEY[3]` | Increment / decrement the counter                       |
+| `SW[0]`             | Increment the counter once per second                   |
+| `HEX3`-`HEX0`       | Counter value in decimal                                |
+| `LEDR[0]`           | 1 Hz pulse                                              |
