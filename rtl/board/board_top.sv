@@ -2,6 +2,7 @@
 // JTAG UART, with the same board behavior as the vJTAG demo.
 //
 //   jtag_uart_port -> jtag_uart_avalon_ctrl -> cmd_interpreter -> register_bank
+//                                              (or echo_loopback in bring-up)
 //
 //   KEY[0]       reset
 //   KEY[1]       configure: load the last written value into the counter
@@ -11,6 +12,13 @@
 //   LEDR[0]      1 Hz pulse
 //   LEDR[1]      character received from the PC
 //   LEDR[2]      character sent to the PC
+//   LEDR[9:8]    bring-up mode: 00 commands, 01 echo, 10 uppercase echo
+//
+// Bring-up modes (compile-time macros, used to check the JTAG UART path
+// on the board step by step):
+//   BRINGUP_ECHO   every character comes back unchanged
+//   BRINGUP_UPPER  every character comes back, lowercase in uppercase
+//   (none)         command interpreter (normal operation)
 //
 // In simulation (Verilator), the PC side of the JTAG UART stub is brought
 // out as extra ports.
@@ -154,6 +162,43 @@ module board_top #(
     logic        reg_write;
     logic        reg_read;
     logic [15:0] reg_rdata;
+    logic [1:0]  bringup_mode;   // shown on LEDR[9:8]
+
+`ifdef BRINGUP_ECHO
+
+    // Bring-up: exact echo, no command interpreter
+    echo_loopback #(
+        .UPPERCASE(1'b0)
+    ) u_echo (
+        .rx_valid(rx_valid),
+        .rx_data (rx_data),
+        .rx_ready(rx_ready),
+        .tx_valid(tx_valid),
+        .tx_data (tx_data),
+        .tx_ready(tx_ready)
+    );
+
+    assign {reg_addr, reg_wdata, reg_write, reg_read} = '0;
+    assign bringup_mode = 2'b01;
+
+`elsif BRINGUP_UPPER
+
+    // Bring-up: echo in uppercase, no command interpreter
+    echo_loopback #(
+        .UPPERCASE(1'b1)
+    ) u_echo (
+        .rx_valid(rx_valid),
+        .rx_data (rx_data),
+        .rx_ready(rx_ready),
+        .tx_valid(tx_valid),
+        .tx_data (tx_data),
+        .tx_ready(tx_ready)
+    );
+
+    assign {reg_addr, reg_wdata, reg_write, reg_read} = '0;
+    assign bringup_mode = 2'b10;
+
+`else
 
     cmd_interpreter u_cmd_interpreter (
         .clk      (clk),
@@ -170,6 +215,10 @@ module board_top #(
         .reg_read (reg_read),
         .reg_rdata(reg_rdata)
     );
+
+    assign bringup_mode = 2'b00;
+
+`endif
 
     // -----------------------------------------------------------------
     // Registers and counter
@@ -262,6 +311,6 @@ module board_top #(
         .out  (led_tx)
     );
 
-    assign LEDR = {7'd0, led_tx, led_rx, led_1hz};
+    assign LEDR = {bringup_mode, 5'd0, led_tx, led_rx, led_1hz};
 
 endmodule

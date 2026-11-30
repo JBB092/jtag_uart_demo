@@ -62,6 +62,7 @@ On Windows: `.\run.ps1 sim` or `.\run.ps1 sim display`.
 | `tb/jtag_uart_ctrl/`  | Avalon master that moves bytes to and from the JTAG UART  |
 | `tb/cmd_interpreter/` | Text commands `W`/`R`, responses `OK`, data and `ERR`     |
 | `tb/system/`          | Whole design (`board_top`): the vJTAG demo tests          |
+| `tb/echo/`            | Bring-up modes: echo and uppercase echo (built twice)     |
 
 The system tests use `CLK_HZ = 1000`, so one second of the 1 Hz logic is
 1000 clock cycles:
@@ -117,6 +118,20 @@ FIFOs. The IP slave interface is exported as `uart`, so the Avalon master is
 `jtag_uart_avalon_ctrl`. The tools are found on `PATH`, in
 `$QUARTUS_ROOTDIR/sopc_builder/bin`, or next to `quartus_sh`.
 
+## Bring-up modes
+
+To check the JTAG UART path on the board one layer at a time, `board_top`
+can replace the command interpreter with a loopback, chosen with a macro:
+
+| Macro           | Behavior                                           |
+|-----------------|----------------------------------------------------|
+| `BRINGUP_ECHO`  | Every character comes back unchanged               |
+| `BRINGUP_UPPER` | Every character comes back, lowercase in uppercase |
+| (none)          | Command interpreter (normal operation)             |
+
+The uppercase mode shows that the characters really go through the FPGA
+logic and are not echoed by the terminal.
+
 ## Command protocol
 
 Each command is one text line and gets exactly one response line.
@@ -158,5 +173,6 @@ register and still respond `OK`.
 | `LEDR[0]`           | 1 Hz pulse                                              |
 | `LEDR[1]`           | Character received from the PC                          |
 | `LEDR[2]`           | Character sent to the PC                                |
+| `LEDR[9:8]`         | Bring-up mode: `00` commands, `01` echo, `10` uppercase |
 
 The LEDs stay on for 100 ms after each event so they can be seen.
