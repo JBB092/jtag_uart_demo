@@ -86,3 +86,17 @@ class ByteStreamSink:
         data = bytes(self.received)
         self.received.clear()
         return data
+
+    async def read_line(self, timeout_cycles=10_000):
+        """Returns the next line received, without the final '\\n'."""
+        for _ in range(timeout_cycles):
+            end = self.received.find(b"\n")
+            if end >= 0:
+                line = bytes(self.received[:end])
+                del self.received[: end + 1]
+                return line.decode("ascii")
+            await FallingEdge(self.clk)
+        raise TimeoutError(
+            f"no complete line after {timeout_cycles} cycles, "
+            f"received {bytes(self.received)!r}"
+        )

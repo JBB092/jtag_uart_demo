@@ -55,11 +55,12 @@ make sim TESTS=display    # a single folder
 
 On Windows: `.\run.ps1 sim` or `.\run.ps1 sim display`.
 
-| Folder               | What it checks                                             |
-|----------------------|------------------------------------------------------------|
-| `tb/display/`        | Display decoders from the vJTAG demo (bin2bcd, bcd2seven)  |
-| `tb/jtag_uart_stub/` | Simulation model of the JTAG UART IP (DATA and CONTROL)    |
-| `tb/jtag_uart_ctrl/` | Avalon master that moves bytes to and from the JTAG UART   |
+| Folder                | What it checks                                            |
+|-----------------------|-----------------------------------------------------------|
+| `tb/display/`         | Display decoders from the vJTAG demo (bin2bcd, bcd2seven) |
+| `tb/jtag_uart_stub/`  | Simulation model of the JTAG UART IP (DATA and CONTROL)   |
+| `tb/jtag_uart_ctrl/`  | Avalon master that moves bytes to and from the JTAG UART  |
+| `tb/cmd_interpreter/` | Text commands `W`/`R`, responses `OK`, data and `ERR`     |
 
 The decoders in `rtl/bin2bcd/` and `rtl/bcd2seven/` are copied unchanged
 from the vJTAG demo.
@@ -68,3 +69,19 @@ In simulation, the JTAG UART IP is replaced by
 `rtl/jtag_uart/jtag_uart_sim_stub.sv`, an Avalon-MM slave with the same
 registers. `tb/common/jtag_uart_host.py` drives its host side and plays the
 role of `juart-terminal`.
+
+## Command protocol
+
+Each command is one text line and gets exactly one response line.
+
+| Command               | Example           | Response          |
+|-----------------------|-------------------|-------------------|
+| Write                 | `W 00000004 CAFE` | `OK`              |
+| Read                  | `R 00000008`      | `0154` (4 digits) |
+| Anything else         | `X 12`            | `ERR`             |
+
+- `W` or `R`, upper or lower case, then one space between fields.
+- Address: 1 to 8 hex digits (32 bits). Data: 1 to 4 hex digits (16 bits).
+  No `0x` prefix.
+- A line ends with `\r` or `\n`. Empty lines are ignored, so `\r\n`
+  gives a single response.
