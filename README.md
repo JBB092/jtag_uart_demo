@@ -61,6 +61,19 @@ On Windows: `.\run.ps1 sim` or `.\run.ps1 sim display`.
 | `tb/jtag_uart_stub/`  | Simulation model of the JTAG UART IP (DATA and CONTROL)   |
 | `tb/jtag_uart_ctrl/`  | Avalon master that moves bytes to and from the JTAG UART  |
 | `tb/cmd_interpreter/` | Text commands `W`/`R`, responses `OK`, data and `ERR`     |
+| `tb/system/`          | Whole design (`board_top`): the vJTAG demo tests          |
+
+The system tests use `CLK_HZ = 1000`, so one second of the 1 Hz logic is
+1000 clock cycles:
+
+| Test                           | Check                                          |
+|--------------------------------|------------------------------------------------|
+| `test_read_switches`           | `R 00000008` with `SW = 0x154` returns `0154`  |
+| `test_scratchpad`              | `W 00000004 CAFE`, then `R 00000004` -> `CAFE` |
+| `test_unmapped_address`        | `R 0000000C` returns `DEAD`                    |
+| `test_configure_loads_counter` | Write `04D2`, press `KEY[1]`: HEX shows `1234` |
+| `test_keys_up_down`            | `KEY[2]` adds 1, `KEY[3]` subtracts 1          |
+| `test_auto_count`              | With `SW[0] = 1` the counter adds 1 per second |
 
 The decoders in `rtl/bin2bcd/` and `rtl/bcd2seven/` are copied unchanged
 from the vJTAG demo.
