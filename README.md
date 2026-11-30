@@ -15,7 +15,8 @@ Python client -- juart-terminal -- USB-Blaster -- JTAG UART IP
 ```
 
 The full design, decisions and verification plan are in
-[docs/design.md](docs/design.md).
+[docs/design.md](docs/design.md); results on the board and tool versions are
+in [docs/board_results.md](docs/board_results.md).
 
 ## Requirements
 
@@ -137,6 +138,6 @@ other than `0x4` change no register and still answer `OK`.
 | [`quartus/`](quartus/README.md) | Platform Designer system, Quartus build script, pins, SDC      |
 | [`scripts/`](scripts/README.md) | Python client, hardware tests, generation scripts              |
 | `docker/`                       | Simulation image (Ubuntu 24.04, Verilator 5.044, cocotb 2.1.0) |
-| [`docs/`](docs/design.md)       | Design document                                                |
+| [`docs/`](docs/design.md)       | Design document and [board results](docs/board_results.md)     |
 
 Generated files go to `build/` and are not part of the repository.

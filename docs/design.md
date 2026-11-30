@@ -1,9 +1,5 @@
 # Design: PC to FPGA register access through the JTAG UART
 
-This document describes the design of the demo. It started as the plan
-approved for the course (in Spanish) and was updated with the decisions
-taken while building and testing it.
-
 ## 1. Goal
 
 Reproduce the Virtual JTAG (vJTAG) demo with the Intel **JTAG UART** IP:
