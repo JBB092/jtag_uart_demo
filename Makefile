@@ -9,14 +9,16 @@ CLEAN_FILES := results.xml *.vcd *.fst
 # Simulation image (Verilator + cocotb)
 IMAGE := jtag_uart_demo_sim
 
+# cocotb test folders under tb/ (all of them by default)
+TESTS ?=
+
 # The repository is mounted at /work. The container runs with the host
 # user and group so that generated files are not owned by root.
-DOCKER_RUN := docker run --rm -it \
+DOCKER_ARGS := --rm \
 	-v "$(CURDIR)":/work -w /work \
-	--user $(shell id -u):$(shell id -g) -e HOME=/tmp \
-	$(IMAGE)
+	--user $(shell id -u):$(shell id -g) -e HOME=/tmp
 
-.PHONY: help clean docker_build docker_shell
+.PHONY: help clean docker_build docker_shell sim
 
 help:
 	@echo "JTAG UART demo - available targets:"
@@ -24,6 +26,8 @@ help:
 	@echo "  make clean          Remove generated files"
 	@echo "  make docker_build   Build the simulation image ($(IMAGE))"
 	@echo "  make docker_shell   Open a shell in the simulation image"
+	@echo "  make sim            Run the cocotb tests in the simulation image"
+	@echo "                      (one folder: make sim TESTS=display)"
 
 clean:
 	@rm -rf $(CLEAN_DIRS)
@@ -37,4 +41,7 @@ docker_build:
 	docker build -t $(IMAGE) docker
 
 docker_shell:
-	$(DOCKER_RUN) bash
+	docker run -it $(DOCKER_ARGS) $(IMAGE) bash
+
+sim:
+	docker run $(DOCKER_ARGS) $(IMAGE) make -C tb $(if $(TESTS),TESTS="$(TESTS)")

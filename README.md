@@ -45,3 +45,19 @@ make docker_shell    # shell with the repository mounted at /work
 ```
 
 On Windows, use `.\run.ps1 docker_build` and `.\run.ps1 docker_shell`.
+
+## Running the tests
+
+```sh
+make sim                  # every folder under tb/
+make sim TESTS=display    # a single folder
+```
+
+On Windows: `.\run.ps1 sim` or `.\run.ps1 sim display`.
+
+| Folder        | What it checks                                            |
+|---------------|-----------------------------------------------------------|
+| `tb/display/` | Display decoders from the vJTAG demo (bin2bcd, bcd2seven) |
+
+The decoders in `rtl/bin2bcd/` and `rtl/bcd2seven/` are copied unchanged
+from the vJTAG demo.
