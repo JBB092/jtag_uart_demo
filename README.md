@@ -59,6 +59,7 @@ On Windows: `.\run.ps1 sim` or `.\run.ps1 sim display`.
 |----------------------|------------------------------------------------------------|
 | `tb/display/`        | Display decoders from the vJTAG demo (bin2bcd, bcd2seven)  |
 | `tb/jtag_uart_stub/` | Simulation model of the JTAG UART IP (DATA and CONTROL)    |
+| `tb/jtag_uart_ctrl/` | Avalon master that moves bytes to and from the JTAG UART   |
 
 The decoders in `rtl/bin2bcd/` and `rtl/bcd2seven/` are copied unchanged
 from the vJTAG demo.
