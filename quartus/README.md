@@ -84,3 +84,17 @@ make terminal                # juart-terminal -c 1 -d 2 -i 0
 
 On the DE10-Standard, `jtagconfig` lists the HPS first and the FPGA second,
 so the FPGA is device 2. If it is listed first, use `DEVICE_INDEX=1`.
+
+## Board bring-up
+
+One layer at a time, from the IP to the whole system:
+
+| Step | Bitstream    | In `juart-terminal` or the client | Expected                               |
+|------|--------------|-----------------------------------|----------------------------------------|
+| 1    | `MODE=echo`  | Type any text                     | Same text back, `LEDR[9:8] = 01`       |
+| 2    | `MODE=upper` | Type `hello`                      | `HELLO`, `LEDR[9:8] = 10`              |
+| 3    | `MODE=cmd`   | `W 00000004 CAFE`, `R 00000004`   | `OK`, `CAFE` (typed text is not shown) |
+|      |              | `R 0000000C`                      | `DEAD`                                 |
+|      |              | `W 00000000 04D2`, press `KEY[1]` | `HEX3`-`HEX0` show `1234`              |
+| 4    | `MODE=cmd`   | `make client`: `read 0x4 0xCAFE`  | `MATCH`                                |
+| 5    | `MODE=cmd`   | `make hw_test`                    | `21 checks, 21 passed, 0 failed`       |
