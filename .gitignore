@@ -1,0 +1,42 @@
+# Build output (simulation, Platform Designer and Quartus)
+build/
+sim_build/
+
+# cocotb results and waveforms
+results.xml
+*.vcd
+*.fst
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Quartus files created outside build/
+db/
+incremental_db/
+output_files/
+qdb/
+tmp-clearbox/
+greybox_tmp/
+*.qws
+*.rpt
+*.summary
+*.smsg
+*.done
+*.jdi
+*.qarlog
+c5_pin_model_dump.txt
+
+# Platform Designer files created outside build/
+.qsys_edit/
+*.sopcinfo
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db

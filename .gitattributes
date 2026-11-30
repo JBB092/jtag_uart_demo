@@ -1,0 +1,18 @@
+# LF line endings in the repository and in the working tree
+* text=auto eol=lf
+
+# Windows scripts keep CRLF
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files
+*.sof binary
+*.pof binary
+*.rbf binary
+*.jic binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.zip binary
