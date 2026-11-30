@@ -13,14 +13,39 @@ Set-Location -Path $PSScriptRoot
 $CleanDirs  = @("build", "sim_build")
 $CleanFiles = @("results.xml", "*.vcd", "*.fst")
 
+# Simulation image (Verilator + cocotb)
+$Image = "jtag_uart_demo_sim"
+
 function Test-Ignored([string]$Path) {
     return $Path -match "[\\/](\.venv|\.git)[\\/]"
 }
 
 function Show-Help {
     Write-Host "JTAG UART demo - available targets:"
-    Write-Host "  .\run.ps1 help    Show this help"
-    Write-Host "  .\run.ps1 clean   Remove generated files"
+    Write-Host "  .\run.ps1 help           Show this help"
+    Write-Host "  .\run.ps1 clean          Remove generated files"
+    Write-Host "  .\run.ps1 docker_build   Build the simulation image ($Image)"
+    Write-Host "  .\run.ps1 docker_shell   Open a shell in the simulation image"
+}
+
+function Assert-Docker {
+    if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+        Write-Host "Docker was not found. Install Docker Desktop and try again."
+        exit 1
+    }
+}
+
+function Invoke-DockerBuild {
+    Assert-Docker
+    docker build -t $Image docker
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
+
+function Invoke-DockerShell {
+    Assert-Docker
+    # The repository is mounted at /work.
+    docker run --rm -it -v "${PSScriptRoot}:/work" -w /work $Image bash
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
 function Invoke-Clean {
@@ -39,6 +64,8 @@ function Invoke-Clean {
 switch ($Target.ToLower()) {
     "help"  { Show-Help }
     "clean" { Invoke-Clean }
+    "docker_build" { Invoke-DockerBuild }
+    "docker_shell" { Invoke-DockerShell }
     default {
         Write-Host "Unknown target: $Target"
         Show-Help

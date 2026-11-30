@@ -27,3 +27,21 @@ If PowerShell blocks the script, run it with:
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\run.ps1 help
 ```
+
+## Simulation environment
+
+Simulation runs inside a Docker image with Verilator and cocotb, so the
+only requirement on the host is Docker (Docker Desktop on Windows).
+
+| Tool      | Version |
+|-----------|---------|
+| Ubuntu    | 24.04   |
+| Verilator | 5.044   |
+| cocotb    | 2.1.0   |
+
+```sh
+make docker_build    # first build compiles Verilator, it takes several minutes
+make docker_shell    # shell with the repository mounted at /work
+```
+
+On Windows, use `.\run.ps1 docker_build` and `.\run.ps1 docker_shell`.

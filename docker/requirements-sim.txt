@@ -1,0 +1,2 @@
+# Python packages installed in the simulation image (docker/Dockerfile).
+cocotb==2.1.0
