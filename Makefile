@@ -18,7 +18,7 @@ DOCKER_ARGS := --rm \
 	-v "$(CURDIR)":/work -w /work \
 	--user $(shell id -u):$(shell id -g) -e HOME=/tmp
 
-.PHONY: help clean docker_build docker_shell sim
+.PHONY: help clean docker_build docker_shell sim qsys
 
 help:
 	@echo "JTAG UART demo - available targets:"
@@ -28,6 +28,7 @@ help:
 	@echo "  make docker_shell   Open a shell in the simulation image"
 	@echo "  make sim            Run the cocotb tests in the simulation image"
 	@echo "                      (one folder: make sim TESTS=display)"
+	@echo "  make qsys           Generate the Platform Designer system (needs Quartus)"
 
 clean:
 	@rm -rf $(CLEAN_DIRS)
@@ -45,3 +46,6 @@ docker_shell:
 
 sim:
 	docker run $(DOCKER_ARGS) $(IMAGE) make -C tb $(if $(TESTS),TESTS="$(TESTS)")
+
+qsys:
+	bash scripts/qsys_generate.sh

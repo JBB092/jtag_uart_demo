@@ -98,6 +98,25 @@ PC (juart-terminal) -- USB-Blaster -- JTAG UART IP -- jtag_uart_avalon_ctrl
 | `cmd_interpreter`       | `rtl/cmd_interpreter/` | Text commands -> register accesses           |
 | `register_bank`         | `rtl/register_bank/`   | Register map, counter and 1 Hz pulse         |
 
+## Platform Designer system
+
+The JTAG UART IP lives in a small Platform Designer system, `jtag_uart_sys`,
+created by a script instead of being edited by hand:
+
+```sh
+make qsys            # Windows: .\run.ps1 qsys
+```
+
+1. `qsys-script` runs `quartus/qsys/jtag_uart_sys.tcl` and writes
+   `build/qsys/jtag_uart_sys.qsys` (it can be opened in Platform Designer).
+2. `qsys-generate` writes the synthesis files to
+   `build/qsys/jtag_uart_sys/synthesis/`, including `jtag_uart_sys.qip`.
+
+The system has a clock source (50 MHz) and the JTAG UART IP with 64-character
+FIFOs. The IP slave interface is exported as `uart`, so the Avalon master is
+`jtag_uart_avalon_ctrl`. The tools are found on `PATH`, in
+`$QUARTUS_ROOTDIR/sopc_builder/bin`, or next to `quartus_sh`.
+
 ## Command protocol
 
 Each command is one text line and gets exactly one response line.

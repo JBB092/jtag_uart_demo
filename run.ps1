@@ -32,6 +32,7 @@ function Show-Help {
     Write-Host "  .\run.ps1 docker_shell   Open a shell in the simulation image"
     Write-Host "  .\run.ps1 sim            Run the cocotb tests in the simulation image"
     Write-Host "                           (one folder: .\run.ps1 sim display)"
+    Write-Host "  .\run.ps1 qsys           Generate the Platform Designer system (needs Quartus)"
 }
 
 function Assert-Docker {
@@ -81,6 +82,7 @@ switch ($Target.ToLower()) {
     "docker_build" { Invoke-DockerBuild }
     "docker_shell" { Invoke-DockerShell }
     "sim"          { Invoke-Sim }
+    "qsys"         { & (Join-Path $PSScriptRoot "scripts\qsys_generate.ps1"); exit $LASTEXITCODE }
     default {
         Write-Host "Unknown target: $Target"
         Show-Help
