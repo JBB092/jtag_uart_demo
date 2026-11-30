@@ -19,7 +19,8 @@ CABLE        ?= 1
 DEVICE_INDEX ?= 2
 
 # Python client: uses .venv if it exists
-PYTHON := $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
+PYTHON   := $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
+HW_TESTS ?= scripts/hw_tests.txt
 
 QSYS_QIP := build/qsys/jtag_uart_sys/synthesis/jtag_uart_sys.qip
 SOF      := build/quartus/board_top_$(MODE).sof
@@ -36,7 +37,7 @@ DOCKER_ARGS := --rm \
 	--user $(shell id -u):$(shell id -g) -e HOME=/tmp
 
 .PHONY: help clean docker_build docker_shell sim qsys build program jtag terminal \
-	venv client
+	venv client hw_test
 
 help:
 	@echo "JTAG UART demo - available targets:"
@@ -53,6 +54,7 @@ help:
 	@echo "  make terminal       Open juart-terminal on the FPGA JTAG UART"
 	@echo "  make venv           Create .venv with requirements.txt"
 	@echo "  make client         Python client (write/read with MATCH/MISMATCH)"
+	@echo "  make hw_test        Run the hardware tests (HW_TESTS=scripts/hw_tests.txt)"
 
 clean:
 	@rm -rf $(CLEAN_DIRS)
@@ -98,3 +100,7 @@ venv:
 client:
 	$(PYTHON) scripts/jtag_uart_fpga.py -c $(CABLE) -d $(DEVICE_INDEX) \
 		$(if $(JUART_TERMINAL),--juart $(JUART_TERMINAL))
+
+hw_test:
+	$(PYTHON) scripts/jtag_uart_fpga.py -c $(CABLE) -d $(DEVICE_INDEX) \
+		$(if $(JUART_TERMINAL),--juart $(JUART_TERMINAL)) --script $(HW_TESTS)

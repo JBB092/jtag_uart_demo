@@ -9,6 +9,14 @@ Same commands as jtag_fpga.py from the vJTAG demo:
     history                          show the command history
     exit                             quit
 
+With --script FILE the client runs the commands of a test file instead of
+the console and prints a summary (see scripts/hw_tests.txt). Test files
+also accept:
+
+    raw <expected> <line>            send a line as it is, check the response
+    prompt <text>                    ask the user to do something, wait for Enter
+    check <question>                 ask the user a yes/no question
+
 Instead of a Tcl server, the client starts juart-terminal as a subprocess
 and exchanges text lines with the FPGA through its standard input and
 output:
@@ -255,50 +263,55 @@ def set_verbosity(level_str):
 
 
 def run_write(link, parts, timeout):
+    """Returns True if the FPGA acknowledged the write."""
     if len(parts) != 3:
         logging.error("Usage: write <address> <value>")
-        return
+        return False
     address = parse_integer_argument(parts[1], "address")
     value = parse_integer_argument(parts[2], "value")
     if address is None or value is None:
-        return
+        return False
     if not 0 <= address <= MAX_ADDR:
         logging.error(f"Address 0x{address:X} out of {ADDR_WIDTH}-bit range.")
-        return
+        return False
     if not 0 <= value <= MAX_VAL:
         logging.error(f"Value to write ({value}) out of {DATA_WIDTH}-bit range (0-{MAX_VAL}).")
-        return
+        return False
     logging.info(f"Executing WRITE: Address=0x{address:X}, Value={value} (0x{value:0{HEX_PADDING}x})")
     if write_value_to_fpga(link, address, value, timeout):
         logging.info("Write acknowledged (OK).")
+        return True
+    return False
 
 
 def run_read(link, parts, timeout):
+    """Returns True on MATCH."""
     if len(parts) != 3:
         logging.error("Usage: read <address> <expected_value>")
-        return
+        return False
     address = parse_integer_argument(parts[1], "address")
     expected = parse_integer_argument(parts[2], "expected_value")
     if address is None or expected is None:
-        return
+        return False
     if not 0 <= address <= MAX_ADDR:
         logging.error(f"Address 0x{address:X} out of {ADDR_WIDTH}-bit range.")
-        return
+        return False
     if not 0 <= expected <= MAX_VAL:
         logging.error(f"Expected value ({expected}) out of {DATA_WIDTH}-bit range (0-{MAX_VAL}).")
-        return
+        return False
     logging.info(f"Executing READ: Address=0x{address:X}, Expecting=0x{expected:0{HEX_PADDING}x}")
     actual = read_value_from_fpga(link, address, timeout)
     if actual is None:
         logging.error("Failed to get actual value from FPGA.")
-        return
+        return False
     logging.info(f"Value actually read from FPGA: {actual} (0x{actual:0{HEX_PADDING}x})")
     if actual == expected:
         logging.info("MATCH: Read value matches expected value.")
-    else:
-        logging.warning(
-            f"MISMATCH: Expected 0x{expected:0{HEX_PADDING}x}, Got 0x{actual:0{HEX_PADDING}x}."
-        )
+        return True
+    logging.warning(
+        f"MISMATCH: Expected 0x{expected:0{HEX_PADDING}x}, Got 0x{actual:0{HEX_PADDING}x}."
+    )
+    return False
 
 
 def show_history():
@@ -357,6 +370,94 @@ def main_loop(link, timeout):
 
 
 # ---------------------------------------------------------------------------
+# Test files (--script)
+# ---------------------------------------------------------------------------
+def run_raw(link, parts, timeout):
+    """raw <expected> <line>: sends the line as it is. True if the response matches."""
+    if len(parts) < 3:
+        logging.error("Usage: raw <expected_response> <line to send>")
+        return False
+    expected = parts[1].upper()
+    line = " ".join(parts[2:])
+    logging.info(f"Sending raw line '{line}', expecting '{expected}'")
+    response = link.transact(line, timeout)
+    if response == expected:
+        logging.info(f"MATCH: the FPGA answered '{response}'.")
+        return True
+    logging.warning(f"MISMATCH: Expected '{expected}', Got '{response}'.")
+    return False
+
+
+def ask(text):
+    """Reads one answer from the user (the test file is not stdin)."""
+    try:
+        return input(text)
+    except EOFError:
+        return ""
+
+
+def run_script(link, path, timeout):
+    """Runs a test file. Returns 0 if every check passed, 1 otherwise."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            lines = f.readlines()
+    except OSError as e:
+        logging.error(f"Cannot open test file: {e}")
+        return 1
+
+    print(f"\nRunning hardware tests from {path}\n")
+    passed = 0
+    failures = []
+
+    for number, raw_line in enumerate(lines, start=1):
+        text = raw_line.split("#", 1)[0].strip()
+        if not text:
+            continue
+        parts = text.split()
+        command = parts[0].lower()
+        print(f"[line {number}] {text}")
+
+        try:
+            if command == "prompt":
+                ask(f"  >>> {' '.join(parts[1:])}  [Enter to continue] ")
+                continue
+            if command == "check":
+                answer = ask(f"  ??? {' '.join(parts[1:])}  [y/n] ")
+                ok = answer.strip().lower() in ("y", "yes", "s", "si")
+                if not ok:
+                    logging.warning("User answered no.")
+            elif command == "write":
+                ok = run_write(link, parts, timeout)
+            elif command == "read":
+                ok = run_read(link, parts, timeout)
+            elif command == "raw":
+                ok = run_raw(link, parts, timeout)
+            else:
+                logging.error(f"Unknown command in test file: '{command}'.")
+                ok = False
+        except TimeoutError as e:
+            logging.error(f"Timeout waiting for the FPGA: {e}.")
+            ok = False
+        except ConnectionError as e:
+            logging.error(f"Connection lost: {e}.")
+            failures.append((number, text))
+            break
+
+        if ok:
+            passed += 1
+        else:
+            failures.append((number, text))
+
+    total = passed + len(failures)
+    print("\n" + "=" * 60)
+    print(f"Hardware test summary: {total} checks, {passed} passed, {len(failures)} failed")
+    for number, text in failures:
+        print(f"  FAIL  line {number}: {text}")
+    print("=" * 60)
+    return 0 if not failures else 1
+
+
+# ---------------------------------------------------------------------------
 # Command line
 # ---------------------------------------------------------------------------
 def build_parser():
@@ -376,6 +477,8 @@ def build_parser():
                         help="Seconds to wait for each response (default: 2).")
     parser.add_argument("--startup-timeout", type=float, default=10.0,
                         help="Seconds to wait for the first response (default: 10).")
+    parser.add_argument("--script", default=None, metavar="FILE",
+                        help="Run the commands of a test file and print a summary.")
     parser.add_argument("--no-pty", action="store_true",
                         help="Read juart-terminal through a plain pipe (Linux only).")
     parser.add_argument("-q", "--quiet", action="store_const", const=logging.ERROR,
@@ -401,6 +504,8 @@ def main(argv=None):
     if link is None:
         return 1
     try:
+        if args.script:
+            return run_script(link, args.script, args.timeout)
         main_loop(link, args.timeout)
     finally:
         link.close()

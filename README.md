@@ -191,6 +191,27 @@ Addresses and values accept decimal or `0x` hex. Options: `-c/--cable`,
 On Linux the output of `juart-terminal` is read through a pseudo-terminal,
 so it is not held in a buffer.
 
+## Hardware tests
+
+`make hw_test` (Windows: `.\run.ps1 hw_test`) runs the client in batch mode
+with `scripts/hw_tests.txt`: the same checks as the system simulation
+(switches `0x154`, scratchpad `0xCAFE`, `0xDEAD`, configure with `1234`,
+`KEY[2]`/`KEY[3]`), some invalid commands and the 1 Hz counter. Steps that
+need the board (switches, keys, displays) ask the user with `prompt` and
+`check`. The run ends with a summary and returns an error if any check
+failed:
+
+```text
+============================================================
+Hardware test summary: 21 checks, 21 passed, 0 failed
+============================================================
+```
+
+Other test files can be run with `make hw_test HW_TESTS=<file>` or
+`python3 scripts/jtag_uart_fpga.py --script <file>`. Besides `write` and
+`read`, test files accept `raw <expected> <line>` (send a line as it is),
+`prompt <text>` and `check <question>`.
+
 ## Bring-up modes
 
 To check the JTAG UART path on the board one layer at a time, `board_top`

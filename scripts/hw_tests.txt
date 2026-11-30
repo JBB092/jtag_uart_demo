@@ -1,0 +1,53 @@
+# Hardware tests for the JTAG UART demo (board programmed in cmd mode).
+# Run with: make hw_test   (Windows: .\run.ps1 hw_test)
+#
+# Commands:
+#   write <address> <value>       the FPGA must answer OK
+#   read <address> <expected>     the value read must match
+#   raw <expected> <line>         send the line as it is, check the response
+#   prompt <text>                 ask the user to do something (Enter)
+#   check <question>              ask the user a yes/no question
+# Everything after '#' is a comment.
+
+# --- Reset --------------------------------------------------------------
+prompt Set all switches down and press KEY[0] (reset)
+read 0x00000000 0x0000          # counter after reset
+read 0x00000004 0x0000          # scratchpad after reset
+read 0x00000008 0x0000          # all switches down
+
+# --- vJTAG demo test 1: switches -------------------------------------------
+prompt Set SW[8], SW[6], SW[4] and SW[2] up (SW = 0x154), SW[0] down
+read 0x00000008 0x0154
+
+# --- vJTAG demo test 2: scratchpad ------------------------------------------
+write 0x00000004 0xCAFE
+read 0x00000004 0xCAFE
+
+# --- vJTAG demo test 3: unmapped address ------------------------------------
+read 0x0000000C 0xDEAD
+read 0x00001000 0xDEAD
+
+# --- vJTAG demo test 4: configure loads the counter -------------------------
+write 0x00000000 1234           # the counter is read only: only the last value changes
+read 0x00000000 0x0000
+prompt Press KEY[1] (configure)
+read 0x00000000 1234
+check Do HEX3-HEX0 show 1234?
+
+# --- vJTAG demo test 5: keys up and down ------------------------------------
+prompt Press KEY[2] once
+read 0x00000000 1235
+prompt Press KEY[3] twice
+read 0x00000000 1233
+check Do HEX3-HEX0 show 1233?
+
+# --- Invalid commands --------------------------------------------------------
+raw ERR X 12                    # unknown command letter
+raw ERR W 4                     # write without data
+raw ERR R 0x4                   # "0x" prefix is not part of the protocol
+raw ERR W 123456789 1           # 9 address digits
+raw 0154 r 8                    # lowercase command and short address
+
+# --- 1 Hz counter --------------------------------------------------------------
+prompt Set SW[0] up and wait until LEDR[0] blinks 3 times, then set SW[0] down
+check Did HEX3-HEX0 count up once per blink?

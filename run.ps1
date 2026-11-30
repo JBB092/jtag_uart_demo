@@ -49,6 +49,7 @@ function Show-Help {
     Write-Host "  .\run.ps1 terminal       Open juart-terminal on the FPGA JTAG UART"
     Write-Host "  .\run.ps1 venv           Create .venv with requirements.txt"
     Write-Host "  .\run.ps1 client         Python client (write/read with MATCH/MISMATCH)"
+    Write-Host "  .\run.ps1 hw_test        Run the hardware tests (scripts\hw_tests.txt)"
 }
 
 function Get-Python {
@@ -67,6 +68,13 @@ function Invoke-Venv {
 function Invoke-Client {
     $juart = Find-JuartTerminal
     & (Get-Python) scripts/jtag_uart_fpga.py -c $Cable -d $DeviceIndex --juart $juart
+    exit $LASTEXITCODE
+}
+
+function Invoke-HwTest {
+    $juart = Find-JuartTerminal
+    & (Get-Python) scripts/jtag_uart_fpga.py -c $Cable -d $DeviceIndex --juart $juart `
+        --script scripts/hw_tests.txt
     exit $LASTEXITCODE
 }
 
@@ -162,6 +170,7 @@ switch ($Target.ToLower()) {
     "terminal"     { Invoke-Terminal }
     "venv"         { Invoke-Venv }
     "client"       { Invoke-Client }
+    "hw_test"      { Invoke-HwTest }
     default {
         Write-Host "Unknown target: $Target"
         Show-Help
