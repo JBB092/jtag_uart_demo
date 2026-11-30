@@ -70,6 +70,21 @@ In simulation, the JTAG UART IP is replaced by
 registers. `tb/common/jtag_uart_host.py` drives its host side and plays the
 role of `juart-terminal`.
 
+## Design
+
+```text
+PC (juart-terminal) -- USB-Blaster -- JTAG UART IP -- jtag_uart_avalon_ctrl
+    -- cmd_interpreter -- register_bank -- KEY / SW / HEX / LEDR
+```
+
+| Module                  | Folder                 | Role                                         |
+|-------------------------|------------------------|----------------------------------------------|
+| `board_top`             | `rtl/board/`           | Top level for the DE10-Standard              |
+| `jtag_uart_port`        | `rtl/jtag_uart/`       | JTAG UART IP in Quartus, stub in simulation  |
+| `jtag_uart_avalon_ctrl` | `rtl/jtag_uart/`       | Avalon master: IP registers <-> byte streams |
+| `cmd_interpreter`       | `rtl/cmd_interpreter/` | Text commands -> register accesses           |
+| `register_bank`         | `rtl/register_bank/`   | Register map, counter and 1 Hz pulse         |
+
 ## Command protocol
 
 Each command is one text line and gets exactly one response line.
@@ -109,3 +124,7 @@ register and still respond `OK`.
 | `SW[0]`             | Increment the counter once per second                   |
 | `HEX3`-`HEX0`       | Counter value in decimal                                |
 | `LEDR[0]`           | 1 Hz pulse                                              |
+| `LEDR[1]`           | Character received from the PC                          |
+| `LEDR[2]`           | Character sent to the PC                                |
+
+The LEDs stay on for 100 ms after each event so they can be seen.
