@@ -12,13 +12,31 @@ IMAGE := jtag_uart_demo_sim
 # cocotb test folders under tb/ (all of them by default)
 TESTS ?=
 
+# Board: bitstream mode (cmd, echo, upper) and JTAG chain position.
+# On the DE10-Standard, jtagconfig lists the HPS first and the FPGA second.
+MODE         ?= cmd
+CABLE        ?= 1
+DEVICE_INDEX ?= 2
+
+# Python client: uses .venv if it exists
+PYTHON := $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
+
+QSYS_QIP := build/qsys/jtag_uart_sys/synthesis/jtag_uart_sys.qip
+SOF      := build/quartus/board_top_$(MODE).sof
+
+# juart-terminal: on PATH or next to quartus_sh
+QUARTUS_BIN    := $(dir $(shell command -v quartus_sh 2>/dev/null))
+JUART_TERMINAL ?= $(firstword $(shell command -v juart-terminal 2>/dev/null) \
+	$(wildcard $(QUARTUS_BIN)juart-terminal $(QUARTUS_BIN)../linux64/juart-terminal))
+
 # The repository is mounted at /work. The container runs with the host
 # user and group so that generated files are not owned by root.
 DOCKER_ARGS := --rm \
 	-v "$(CURDIR)":/work -w /work \
 	--user $(shell id -u):$(shell id -g) -e HOME=/tmp
 
-.PHONY: help clean docker_build docker_shell sim qsys
+.PHONY: help clean docker_build docker_shell sim qsys build program jtag terminal \
+	venv client
 
 help:
 	@echo "JTAG UART demo - available targets:"
@@ -29,6 +47,12 @@ help:
 	@echo "  make sim            Run the cocotb tests in the simulation image"
 	@echo "                      (one folder: make sim TESTS=display)"
 	@echo "  make qsys           Generate the Platform Designer system (needs Quartus)"
+	@echo "  make build          Compile with Quartus (MODE=cmd|echo|upper, default cmd)"
+	@echo "  make program        Program the FPGA with build/quartus/board_top_<MODE>.sof"
+	@echo "  make jtag           List the JTAG chain (jtagconfig)"
+	@echo "  make terminal       Open juart-terminal on the FPGA JTAG UART"
+	@echo "  make venv           Create .venv with requirements.txt"
+	@echo "  make client         Python client (write/read with MATCH/MISMATCH)"
 
 clean:
 	@rm -rf $(CLEAN_DIRS)
@@ -49,3 +73,28 @@ sim:
 
 qsys:
 	bash scripts/qsys_generate.sh
+
+$(QSYS_QIP): quartus/qsys/jtag_uart_sys.tcl
+	bash scripts/qsys_generate.sh
+
+build: $(QSYS_QIP)
+	quartus_sh -t quartus/build.tcl $(MODE)
+
+program:
+	@test -f $(SOF) || { echo "error: $(SOF) not found. Run: make build MODE=$(MODE)"; exit 1; }
+	quartus_pgm -m jtag -c $(CABLE) -o "p;$(SOF)@$(DEVICE_INDEX)"
+
+jtag:
+	jtagconfig
+
+terminal:
+	@test -n "$(JUART_TERMINAL)" || { echo "error: juart-terminal not found. Add it to PATH or set JUART_TERMINAL."; exit 1; }
+	$(JUART_TERMINAL) -c $(CABLE) -d $(DEVICE_INDEX) -i 0
+
+venv:
+	python3 -m venv .venv
+	.venv/bin/pip install -r requirements.txt
+
+client:
+	$(PYTHON) scripts/jtag_uart_fpga.py -c $(CABLE) -d $(DEVICE_INDEX) \
+		$(if $(JUART_TERMINAL),--juart $(JUART_TERMINAL))

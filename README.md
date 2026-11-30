@@ -118,6 +118,79 @@ FIFOs. The IP slave interface is exported as `uart`, so the Avalon master is
 `jtag_uart_avalon_ctrl`. The tools are found on `PATH`, in
 `$QUARTUS_ROOTDIR/sopc_builder/bin`, or next to `quartus_sh`.
 
+## Quartus build and board bring-up
+
+Requires Quartus Prime Lite (tested with 25.1) with `quartus_sh`,
+`quartus_pgm`, `jtagconfig` and `juart-terminal` on `PATH`.
+
+```sh
+make build MODE=echo      # cmd (default), echo or upper
+make program MODE=echo
+make terminal             # Ctrl+C to quit
+```
+
+On Windows: `.\run.ps1 build -Mode echo`, `.\run.ps1 program -Mode echo`,
+`.\run.ps1 terminal`.
+
+`quartus/build.tcl` creates the project from scratch in `build/quartus/`
+(sources, `quartus/board_top_pins.tcl`, `quartus/board_top.sdc` and the
+Platform Designer `.qip`), compiles it and copies the bitstream to
+`build/quartus/board_top_<mode>.sof`. The pins are the same as in the
+vJTAG demo. `make build` runs `make qsys` first if the system is missing.
+
+`make program` and `make terminal` use `CABLE=1` and `DEVICE_INDEX=2`:
+on the DE10-Standard the JTAG chain has the HPS first and the FPGA second.
+Check it with `make jtag` and change the values if needed, for example
+`make terminal DEVICE_INDEX=1`.
+
+Bring-up on the board, one layer at a time:
+
+| Step | Bitstream    | In `juart-terminal`               | Expected                         |
+|------|--------------|-----------------------------------|----------------------------------|
+| 1    | `MODE=echo`  | Type any text                     | Same text back, `LEDR[9:8] = 01` |
+| 2    | `MODE=upper` | Type `hello`                      | `HELLO`, `LEDR[9:8] = 10`        |
+| 3    | `MODE=cmd`   | `W 00000004 CAFE`, `R 00000004`   | `OK`, `CAFE`                     |
+|      |              | `R 00000008` with some switches   | Switch value, 4 hex digits       |
+|      |              | `R 0000000C`                      | `DEAD`                           |
+|      |              | `W 00000000 04D2`, press `KEY[1]` | `HEX3`-`HEX0` show `1234`        |
+
+## Python client
+
+`scripts/jtag_uart_fpga.py` has the same commands as `jtag_fpga.py` from the
+vJTAG demo. It starts `juart-terminal` as a subprocess and talks to the
+FPGA through it, so no Tcl server is needed. Program the board in `cmd`
+mode first.
+
+```sh
+make venv        # once: .venv with requirements.txt
+make client      # Windows: .\run.ps1 venv, .\run.ps1 client
+```
+
+```text
+JTAG-UART> write 0x4 0xCAFE
+|INFO| Executing WRITE: Address=0x4, Value=51966 (0xcafe)
+|INFO| Write acknowledged (OK).
+JTAG-UART> read 0x4 0xCAFE
+|INFO| Executing READ: Address=0x4, Expecting=0xcafe
+|INFO| Python received 16-bit hex response: 'CAFE'
+|INFO| Value actually read from FPGA: 51966 (0xcafe)
+|INFO| MATCH: Read value matches expected value.
+```
+
+| Command                          | Description                                    |
+|----------------------------------|------------------------------------------------|
+| `write <address> <value>`        | Write a 16-bit value (sends `W`, expects `OK`) |
+| `read <address> <expected>`      | Read and compare: `MATCH` or `MISMATCH`        |
+| `verbose <quiet\|normal\|debug>` | `debug` also shows the text lines exchanged    |
+| `history`                        | Command history (Up/Down arrows also work)     |
+| `exit`                           | Quit (also Ctrl+C or Ctrl+D)                   |
+
+Addresses and values accept decimal or `0x` hex. Options: `-c/--cable`,
+`-d/--device` (FPGA position in the JTAG chain, default 2), `--juart`
+(path to `juart-terminal`), `--timeout`, `-v` (debug) and `-q` (quiet).
+On Linux the output of `juart-terminal` is read through a pseudo-terminal,
+so it is not held in a buffer.
+
 ## Bring-up modes
 
 To check the JTAG UART path on the board one layer at a time, `board_top`

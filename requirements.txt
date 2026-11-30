@@ -1,0 +1,9 @@
+# Python packages for the client (scripts/jtag_uart_fpga.py).
+# The client only needs the standard library on Linux. On Windows,
+# pyreadline3 adds command history (Up/Down arrows).
+#
+#   python3 -m venv .venv
+#   .venv/bin/pip install -r requirements.txt          (Linux)
+#   .venv\Scripts\pip install -r requirements.txt      (Windows)
+
+pyreadline3==3.5.4; sys_platform == "win32"
